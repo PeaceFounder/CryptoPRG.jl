@@ -15,3 +15,6 @@ module VerificatumTest
 include("verificatum.jl")
 end
 
+module BlumBlumShubTest
+include("blumblumshub.jl")
+end

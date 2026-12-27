@@ -1,7 +1,7 @@
 # CryptoPRG.jl
 Cryptographic parameters are often initialised in a deterministicly with a pseudorandom number generator constructed using a known secure hash function. If the seed is public, the produced numbers are verifiably random and are used to generate a list of basis generators as in `ShuffleProofs.jl` or cryptographic parameters. Alternatively, when the seed is private, the secret random numbers can be generated deterministically. This is often used in embedded devices where the seed is burned into the device, and hence, random numbers can be secured without relying on hardware. Alternatively, the deterministic random number generation can help to reduce the attack surface as security only needs to be ensured for the seed generation by the system and is used in `CryptoSignatures.jl` in this way.
 
-CryptoPRG provides deterministic pseudorandom generators in Julia for cryptographic applications. It implements pseudorandom number generators according to Verificatum verifier specification. Note that FIPS pseudorandom number specification would be in the scope of this package but is currently not in the roadmap; hence, contributions are welcome. More pseudorandom number generator implementations are welcome to be included in the package as long as they can be tested with reputable specification test vectors.
+CryptoPRG provides deterministic pseudorandom generators in Julia for cryptographic applications. It implements pseudorandom number generators according to Verificatum verifier specification and the Blum Blum Shub generator as implemented in Crypto++. Note that FIPS pseudorandom number specification would be in the scope of this package but is currently not in the roadmap; hence, contributions are welcome. More pseudorandom number generator implementations are welcome to be included in the package as long as they can be tested with reputable specification test vectors.
 
 To use the Verificatum pseudorandom number generator, we can use the following demonstrative code:
 
@@ -35,3 +35,21 @@ prg_b = roprg(:b)
 ```
 
 This is a convenient abstraction for constructing multiple pseudorandom generators from a single seed `rho`. This is used internally in `ShuffleProofs.jl` for proof generation, where multiple random number vectors are necessary. 
+
+The Blum Blum Shub generator ([Blum, Blum & Shub, 1986](https://doi.org/10.1137/0215025)) relies on the difficulty of factoring instead of a hash function. It produces the same bytes as the `BlumBlumShub` class in [Crypto++](https://github.com/weidai11/cryptopp) and is constructed from two secret primes and a seed:
+
+```julia
+using CryptoPRG.BlumBlumShub: PRG
+
+# These are published in the Crypto++ tests, hence never use them for secrets
+p = big"212004934506826557583707108431463840565872545889679278744389317666981496005411448865750399674653351"
+q = big"100677295735404212434355574418077394581488455772477016953458064183204108039226017738610663984508231"
+seed = big"63239752671357255800299643604761065219897634268887145610573595874544114193025997412441121667211431"
+
+prg = PRG(p, q, seed)
+
+prg[1:10]
+rand(prg, 1:100, 10)
+```
+
+The primes must be congruent to 3 modulo 4 and large enough for their product to be infeasible to factor. The byte string and random numbers are accessed in the same way as for the Verificatum generator, and the remarks on bias and reuse of `prg` apply here as well. Note that it is considerably slower than a hash-based generator, since every modular squaring gives only around ten bits.
